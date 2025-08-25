@@ -1,25 +1,57 @@
 # LLM Data Masking (TR PII)
 
-Türkçe odaklı hibrit PII maskeleme aracı. **TC Kimlik (checksum’lı), Telefon, E-posta, Plaka, Kurum (ORG), İsim, Tarih** gibi öğeleri yakalar ve `{LABEL_n}` formatında deterministik şekilde maskeler. PoC amaçlı geliştirilmiştir.
+A Turkish-focused hybrid PII masking tool. Detects **Turkish ID Numbers (with checksum), Phone Numbers, Emails, License Plates, Organizations (ORG), Names, Dates**, and replaces them with deterministic `{LABEL_n}` tokens. Developed as a Proof-of-Concept.
 
-## Özellikler
-- **NLP**: spaCy TR (`tr_core_news_trf`) + opsiyonel spaCy EN (`en_core_web_sm`)
-- **Presidio**: E-posta, telefon + özel regex tanıyıcılar (PLATE/WAREHOUSE/MATERIAL)
-- **Heuristik & Regex**: ORG sonekleri (A.Ş., Ltd., ŞTİ., Üniversitesİ, Belediyesi…), TitleCase/ALLCAPS isim, tarih kalıpları, 444’lü numaralar
-- **Çakışma çözümü**: alan + kaynak önceliği
-- **Deterministik mask**: `run_id` ile DB tabanlı ya da oturum içi
+## Features
+- **NLP**: spaCy TR (`tr_core_news_trf`) + optional spaCy EN (`en_core_web_sm`)
+- **Presidio**: Email, phone + custom regex detectors (PLATE/WAREHOUSE/MATERIAL)
+- **Heuristic & Regex**: ORG suffixes (A.Ş., Ltd., ŞTİ., Üniversitesİ, Belediyesi…), TitleCase/ALLCAPS names, date patterns, 444-style phone numbers
+- **Conflict resolution**: field + source priority
+- **Deterministic masking**: via `run_id` with DB-backed or session-level mapping
+## Project Structure
 
-## Kurulum
+```text
+llm_data_masking/
+├── masking/
+│   ├── engines/            # NLP engines (spaCy TR/EN, Presidio)
+│   ├── utils/              # Helpers (heuristics, regex, validators, tokens, conflict resolution)
+│   ├── patterns.py         # Regex patterns (PHONE, EMAIL, PLATE, etc.)
+│   └── masker.py           # Main masking orchestrator
+├── db/
+│   └── vault_repository.py # DB-based deterministic token mapping
+├── tests/
+│   ├── test_orgs.py        # ORG masking tests
+│   ├── test_plates.py      # License plate masking tests
+│   └── ...                 # Other test modules
+├── requirements.txt        # Python dependencies
+├── README.md               # Project documentation
+└── .gitignore              # Git ignore rules
+```
+
+## Installation
 ```bash
 git clone https://github.com/taylnAydin/llm_data_masking.git
 cd llm_data_masking
 pip install --upgrade pip
 pip install -r requirements.txt
 
-# (Gerekirse manuel model yükleme seçenekleri)
-# Türkçe model (alternatif)
-# pip install https://huggingface.co/turkish-nlp-suite/tr_core_news_trf/resolve/main/tr_core_news_trf-1.0-py3-none-any.whl
-# İngilizce model (opsiyonel alternatif)
-# python -m spacy download en_core_web_sm
-```bash
 
+
+
+# (Optional: manual model installation)
+# Turkish model (alternative)
+# pip install https://huggingface.co/turkish-nlp-suite/tr_core_news_trf/resolve/main/tr_core_news_trf-1.0-py3-none-any.whl
+# English model (optional alternative)
+# python -m spacy download en_core_web_sm
+```
+
+## Tests
+
+You can run the provided test scripts to see masking examples in action:
+
+```bash
+# ORG masking tests
+python -m tests.test_orgs
+
+# License plate masking tests
+python -m tests.test_plates
