@@ -1,0 +1,23 @@
+# --------- Temel Kütüphaneler ---------
+spacy>=3.7.2
+presidio-analyzer>=2.2.354
+unicodedata2>=15.1.0
+torch>=2.2.0
+transformers>=4.38.0
+
+# --------- Türkçe spaCy modeli ---------
+# HuggingFace TR model wheel
+https://huggingface.co/turkish-nlp-suite/tr_core_news_trf/resolve/main/tr_core_news_trf-1.0-py3-none-any.whl
+
+# --------- İngilizce spaCy modeli ---------
+# Resmi spaCy EN model wheel
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.7.1/en_core_web_sm-3.7.1-py3-none-any.whl
+
+# --------- Opsiyonel ama faydalı ---------
+# SQLAlchemy gibi DB erişimi (vault_repository.py için gerekebilir)
+SQLAlchemy>=2.0.29
+
+# Test ve kalite için
+pytest>=8.0.0
+black>=24.3.0
+flake8>=7.0.0
