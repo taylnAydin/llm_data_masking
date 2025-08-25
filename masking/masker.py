@@ -19,7 +19,7 @@ import unicodedata
 
 # ---------------- Engines ----------------
 from masking.engines.presidio import get_presidio_analyzer, PRESIDIO_TO_LABEL
-from masking.engines.spacy_tr import get_tr_nlp  # nlp_en'e burada gerek yok; heuristics içeriden çağırır
+from masking.engines.spacy_tr import get_tr_nlp  # EN modeli heuristics içinde opsiyonel çağrılır
 
 # ---------------- Utils ----------------
 from masking.utils.validators import is_valid_tc, is_false_phone
@@ -27,7 +27,7 @@ from masking.utils.regex_patterns import (
     NAME_TITLECASE_RX, NAME_ALLCAPS_RX,
     DATE_RXES, DATE_TAIL_PHONE_RX,
     ORG_RX_SUFFIX, ORG_RX_INSTITUTION,
-    PHONE_FIX_RX
+    PHONE_FIX_RX,
 )
 from masking.utils.heuristics import (
     promote_single_token_orgs_to_person,
@@ -54,24 +54,25 @@ from db.vault_repository import get_or_create_mapping
 # ============================================================
 SPACY_MASK_LABELS = {
     "PERSON", "PER", "ORG", "TITLE", "CARDINAL", "DATE", "LANGUAGE",
-    "GPE", "LOC", "MONEY", "NORP", "PRODUCT", "TIME"
+    "GPE", "LOC", "MONEY", "NORP", "PRODUCT", "TIME",
 }
 
 ALLOWED = {
     "PLATE", "EMAIL", "PHONE", "WAREHOUSE", "MATERIAL",
     "NAME", "ORG", "TITLE", "CARDINAL", "DATE", "LANGUAGE",
-    "GPE", "LOC", "MONEY", "NORP", "PRODUCT", "TIME", "TC_KIMLIK"
+    "GPE", "LOC", "MONEY", "NORP", "PRODUCT", "TIME", "TC_KIMLIK",
 }
 
 # kaynak önceliği (küçük sayı daha güçlü)
 PRIORITY = {"presidio": 0, "spacy": 0, "regex": 1}
 
 # domain önceliği (küçük sayı daha güçlü)
+# ÖNEMLİ: ORG, NAME'den bir tık güçlü (ORG=5, NAME=6) — org/name çatışmalarını düzeltir.
 DOMAIN_RANK = {
     "TC_KIMLIK": 0,
     "PHONE": 1, "EMAIL": 2,
     "PLATE": 3, "WAREHOUSE": 4, "MATERIAL": 4,
-    "NAME": 5, "ORG": 6, "TITLE": 7, "CARDINAL": 8, "DATE": 9, "LANGUAGE": 10,
+    "ORG": 5, "NAME": 6, "TITLE": 7, "CARDINAL": 8, "DATE": 9, "LANGUAGE": 10,
     "GPE": 11, "LOC": 12, "MONEY": 13, "NORP": 14, "PRODUCT": 15, "TIME": 16,
 }
 
@@ -177,21 +178,21 @@ def detect_entities(text: str) -> List[Tuple[str, int, int, str]]:
         else:
             i += 1
 
-    # 2c) NAME regex fallback
+    # 2c) ORG regex (şirket sonekleri / kurum adları) — NAME fallback'ten ÖNCE!
+    for rx in (ORG_RX_SUFFIX, ORG_RX_INSTITUTION):
+        for m in rx.finditer(text):
+            candidates.append(("ORG", m.start(), m.end(), m.group(0), PRIORITY["regex"]))
+
+    # 2d) NAME regex fallback
     for m in NAME_TITLECASE_RX.finditer(text):
         candidates.append(("NAME", m.start(), m.end(), m.group(0), PRIORITY["regex"]))
     for m in NAME_ALLCAPS_RX.finditer(text):
         candidates.append(("NAME", m.start(), m.end(), m.group(0), PRIORITY["regex"]))
 
-    # 2d) DATE regex fallback
+    # 2e) DATE regex fallback
     for rx in DATE_RXES:
         for m in rx.finditer(text):
             candidates.append(("DATE", m.start(), m.end(), m.group(0), PRIORITY["regex"]))
-
-    # 2e) ORG regex (şirket sonekleri / kurum adları)
-    for rx in (ORG_RX_SUFFIX, ORG_RX_INSTITUTION):
-        for m in rx.finditer(text):
-            candidates.append(("ORG", m.start(), m.end(), m.group(0), PRIORITY["regex"]))
 
     # ---------- 3) TC Kimlik (regex + checksum zorunlu) ----------
     for m in TC_KIMLIK_PATTERN.finditer(text):
@@ -255,7 +256,7 @@ def mask_text(text: str, run_id: Optional[str] = None):
             _, tok = get_or_create_mapping(
                 run_id=run_id,
                 original_value=val,
-                proposed_masked_value=proposed_tok
+                proposed_masked_value=proposed_tok,
             )
             # sayaçları DB'den dönen tokene hizala
             align_counter_with_existing_token(counters, label, tok)

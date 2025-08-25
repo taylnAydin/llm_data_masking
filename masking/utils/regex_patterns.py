@@ -1,16 +1,4 @@
-"""
-masking/utils/regex_patterns.py
--------------------------------
-
-Regex tabanlı sabit paternler:
-- İsim paternleri (TitleCase / ALLCAPS)
-- Tarih paternleri
-- "Tarih + Telefon" kurtarma
-- ORG suffix/institution paternleri
-- 444'lü numara gibi yardımcı paternler (gerekirse)
-
-Not: EMAIL/PHONE/PLATE gibi büyük paternler `masking/patterns.py` içinde kalmaya devam ediyor.
-"""
+# masking/utils/regex_patterns.py
 
 import re
 
@@ -30,25 +18,45 @@ DATE_RXES = [
 
 DATE_TAIL_PHONE_RX = re.compile(
     r"""
-    \b(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})
-    \s+(?P<ph>(?:\+?\d{1,3}\s*)?(?:\(?0?\d{2,3}\)?[\s-]?)\d{3}[\s-]?\d{4})\b
+    \b
+    (?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})
+    \s+
+    (?P<ph>(?:\+?\d{1,3}\s*)?(?:\(?0?\d{2,3}\)?[\s-]?)\d{3}[\s-]?\d{4})
+    \b
     """,
     re.VERBOSE,
 )
 
-# --- ORG PATERNLERİ: Sonekler / Kurum adları ---
+# --- ORG PATERNLERİ ---
 ORG_RX_SUFFIX = re.compile(
-    r"\b([A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+(?:\s+[A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+){0,4})\s+"
-    r"(A\.Ş\.?|LTD\.?\s*ŞTİ\.?|LTD\.?|ŞTİ\.?)\b",
-    re.IGNORECASE,
+    r"""
+    \b
+    (                                   # çekirdek isim bloğu
+      [A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+
+      (?:\s+[A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+){0,4}
+    )
+    \s+
+    (A\.Ş\.?|LTD\.?\s*ŞTİ\.?|LTD\.?|ŞTİ\.?)
+    \b
+    """,
+    re.IGNORECASE | re.VERBOSE,
 )
 
 ORG_RX_INSTITUTION = re.compile(
-    r"\b([A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+(?:\s+[A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+){0,4})\s+"
-    r"(ÜNİVERSİTESİ|BELEDİYESİ|BANKASI|HASTANESİ|VAKFI|DERNEĞİ|BÜYÜKŞEHİR|KAYMAKAMLIĞI|MÜDÜRLÜĞÜ)\b",
-    re.IGNORECASE,
+    r"""
+    \b
+    (                                   # çekirdek isim bloğu
+      [A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+
+      (?:\s+[A-ZÇĞİÖŞÜ][\w\.\-&çğıöşü]+){0,4}
+    )
+    \s+
+    (ÜNİVERSİTESİ|BELEDİYESİ|BANKASI|HASTANESİ|
+     VAKFI|DERNEĞİ|BÜYÜKŞEHİR|KAYMAKAMLIĞI|MÜDÜRLÜĞÜ)
+    \b
+    """,
+    re.IGNORECASE | re.VERBOSE,
 )
 
-# --- YARDIMCI PATERNLER (opsiyonel) ---
+# --- YARDIMCI PATERNLER ---
 PHONE_FIX_RX = re.compile(r"\b444(?:[\s\-]?\d){3,4}\b")
 YEAR_RX = re.compile(r"\b(19\d{2}|20\d{2})\b")
